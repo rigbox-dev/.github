@@ -1,0 +1,27 @@
+name: Refresh repository cards
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: repository-cards
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate cards from GitHub metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/update-cards.py
+      - name: Commit updated cards
+        run: |
+          if [ -z "$(git status --porcelain -- profile/cards)" ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/cards
+          git commit -m "Refresh repository card metadata"
+          git push
